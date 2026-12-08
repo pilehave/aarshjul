@@ -13,12 +13,15 @@ final class Mailer
 {
     private const TIMEOUT = 15;
 
-    /** Sender en tekstmail. Returnerer fejl[] (tom ved succes). */
-    public static function send(string $to, string $subject, string $body): array
+    /**
+     * Sender en tekstmail. Returnerer fejl[] (tom ved succes).
+     * $replyTo er en adresse, svar skal gå til i stedet for afsenderen (fx den, der inviterer).
+     */
+    public static function send(string $to, string $subject, string $body, string $replyTo = ''): array
     {
         $from = (string)config('mail_from');
         try {
-            $message = self::buildMessage($to, $subject, $body, $from, (string)config('mail_from_name'));
+            $message = self::buildMessage($to, $subject, $body, $from, (string)config('mail_from_name'), $replyTo);
         } catch (InvalidArgumentException $e) {
             return [$e->getMessage()];
         }
@@ -79,9 +82,9 @@ final class Mailer
      * Bygger hele mailen (headere og krop) klar til DATA. Kroppen sendes som base64, så lange linjer
      * og danske tegn ikke giver problemer, og ingen linje kan starte med punktum.
      */
-    public static function buildMessage(string $to, string $subject, string $body, string $from, string $fromName): string
+    public static function buildMessage(string $to, string $subject, string $body, string $from, string $fromName, string $replyTo = ''): string
     {
-        foreach (['Modtager' => $to, 'Afsender' => $from] as $what => $addr) {
+        foreach (['Modtager' => $to, 'Afsender' => $from] + ($replyTo !== '' ? ['Svaradresse' => $replyTo] : []) as $what => $addr) {
             if (!filter_var($addr, FILTER_VALIDATE_EMAIL)) {
                 throw new InvalidArgumentException("$what er ikke en gyldig mailadresse: \"$addr\".");
             }
@@ -95,6 +98,7 @@ final class Mailer
             'Date: ' . date('r'),
             'From: ' . ($fromName !== '' ? self::encodeHeader($fromName) . ' ' : '') . "<$from>",
             "To: <$to>",
+            ...($replyTo !== '' ? ["Reply-To: <$replyTo>"] : []),
             'Subject: ' . self::encodeHeader($subject),
             'Message-ID: <' . bin2hex(random_bytes(16)) . "@$domain>",
             'MIME-Version: 1.0',

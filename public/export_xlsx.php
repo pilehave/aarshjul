@@ -8,7 +8,7 @@ $personId = (int)($_GET['person'] ?? 0) ?: null;
 $categoryId = (int)($_GET['category'] ?? 0) ?: null;
 $onlyMissing = !empty($_GET['missing']);
 
-$rows = [['Startdato', 'Slutdato', 'Titel', 'Beskrivelse', 'Note', 'Note af', 'Gentagelse', 'Personer', 'Afhænger af', 'Klar (forudsætninger opfyldt)', 'Opfyldt', 'Opfyldt af', 'Overskredet', 'Links', 'Filer']];
+$rows = [['Startdato', 'Slutdato', 'Titel', 'Beskrivelse', 'Note', 'Note af', 'Gentagelse', 'Personer', 'Afhænger af', 'Klar (forudsætninger opfyldt)', 'Opfyldt', 'Opfyldt af', 'Overskredet', 'Links', 'Filer', 'Kladde']];
 foreach (Events::occurrencesBetween($period['from'], $period['to'], $personId, $categoryId, null, $onlyMissing) as $o) {
     $e = $o['event'];
     $rows[] = [
@@ -28,11 +28,12 @@ foreach (Events::occurrencesBetween($period['from'], $period['to'], $personId, $
         // Links og filer på begivenheden efterfulgt af dem, der kun gælder denne forekomst
         implode("\n", array_map(fn($l) => ($l['label'] ? $l['label'] . ': ' : '') . $l['url'], [...$e['links'], ...$o['links']])),
         implode("\n", array_column([...$e['files'], ...$o['files']], 'original_name')),
+        $e['hidden'] ? 'Ja' : 'Nej', // "Vis ikke på årshjul"
     ];
 }
 
 $label = str_replace('/', '-', Period::label($period)); // "/" må ikke indgå i et arknavn
-$data = Xlsx::build("Årshjul $label", $rows, [12, 12, 30, 45, 40, 28, 30, 28, 28, 14, 10, 32, 12, 45, 30]);
+$data = Xlsx::build("Årshjul $label", $rows, [12, 12, 30, 45, 40, 28, 30, 28, 28, 14, 10, 32, 12, 45, 30, 10]);
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 header("Content-Disposition: attachment; filename=\"aarshjul-" . str_replace(" ", "-", $label) . ".xlsx\"");
 header('Content-Length: ' . strlen($data));

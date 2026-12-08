@@ -12,6 +12,12 @@ $all = Events::all();
 $categories = Categories::all();
 $people = People::all();
 $errors = [];
+$me = (int)Auth::user()['id'];
+// Brugere, der kan inviteres til "Find en dato" (aktive), med personens navn, hvis de er koblet til en
+$pollUsers = array_values(array_map(fn($u) => ['id' => (int)$u['id'], 'name' => $u['person_name'] ?: $u['name']],
+    array_filter(Users::all(), fn($u) => (bool)$u['active'])));
+$poll = $id ? Poll::find($id) : null;
+$pollIn = null;
 
 if (($id && !isset($all[$id])) || ($copyId && !isset($all[$copyId]))) {
     http_response_code(404);
@@ -25,9 +31,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Begivenheden "' . $all[$id]['title'] . '" er slettet.');
         redirect("index.php?year=$year");
     }
-    [$savedId, $errors] = Events::save($id, $_POST, $_FILES['files'] ?? []);
+    // "Find en dato" tjekkes først, så begivenheden ikke gemmes uden sin afstemning
+    $pollIn = Poll::parse($_POST, array_column($pollUsers, 'id'), $errors);
     if (!$errors) {
-        flash('Begivenheden er gemt.');
+        [$savedId, $errors] = Events::save($id, $_POST, $_FILES['files'] ?? []);
+    }
+    if (!$errors) {
+        $msg = 'Begivenheden er gemt.';
+        try {
+            // Nye deltagere (og dem, hvis invitation ikke kunne sendes sidst) får en mail
+            $uninvited = Poll::save($savedId, $pollIn, $me);
+            $mailErrors = Poll::invite($savedId, $uninvited, $me);
+            $sent = count($uninvited) - count($mailErrors);
+            if ($sent > 0) {
+                $msg .= ' Invitationen til "Find en dato" er sendt til ' . ($sent === 1 ? 'én deltager.' : "$sent deltagere.");
+            }
+            flash($mailErrors ? $msg . ' ' . implode(' ', $mailErrors) : $msg, $mailErrors ? 'error' : 'ok');
+        } catch (Throwable $t) {
+            flash($msg . ' Men "Find en dato" kunne ikke gemmes: ' . $t->getMessage(), 'error');
+        }
         redirect("event.php?id=$savedId&year=$year");
     }
 }
@@ -36,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $e = $id ? $all[$id] : ($copyId ? ['title' => $all[$copyId]['title'] . ' (kopi)', 'files' => []] + $all[$copyId] : [
     'title' => '', 'description' => '', 'category_id' => '', 'start_date' => year_bounds($year)[0],
     'end_date' => '', 'duration_days' => 1, 'recurrence' => 'none', 'rec_interval' => 1,
-    'rule_month' => null, 'rule_weekday' => 1, 'rule_nth' => 1, 'people' => [], 'links' => [], 'files' => [], 'depends_on' => [],
+    'rule_month' => null, 'rule_weekday' => 1, 'rule_nth' => 1, 'people' => [], 'links' => [], 'files' => [], 'depends_on' => [], 'hidden' => false,
 ]);
 if ($errors) {
     $p = $_POST;
@@ -46,7 +68,15 @@ if ($errors) {
     $e['people'] = array_values(array_intersect_key($people, array_flip(array_map('intval', (array)($p['people'] ?? [])))));
     $e['links'] = array_map(fn($u, $l) => ['url' => $u, 'label' => $l], (array)($p['link_url'] ?? []), (array)($p['link_label'] ?? []));
     $e['depends_on'] = array_map('intval', (array)($p['depends_on'] ?? []));
+    $e['hidden'] = !empty($p['hidden']);
 }
+// "Find en dato": de indsendte værdier ved fejl, ellers den gemte afstemning. null = ingen afstemning
+$pf = $errors ? $pollIn : ($poll ? ['invitees' => array_keys($poll['invitees']), 'respond_by' => $poll['respond_by'],
+    'chosen' => $poll['chosen_option_id'], 'options' => $poll['options']] : null);
+$pollOptions = ($pf['options'] ?? []) ?: [['id' => null, 'start_date' => '', 'start_time' => '', 'end_date' => '', 'end_time' => '']];
+$pollChosenUsers = array_values(array_filter($pollUsers, fn($u) => in_array($u['id'], $pf['invitees'] ?? [], true)));
+$tally = $poll ? Poll::tally($poll['options'], $poll['answers']) : [];
+$best = Poll::best($tally);
 // Slutdato for den enkelte forekomst gemmes ikke; den udledes af startdato + varighed
 $periodStart = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$e['start_date']);
 $periodEnd = $errors && isset($_POST['period_end']) ? (string)$_POST['period_end'] : '';
@@ -172,6 +202,99 @@ page_header($id ? $e['title'] : ($copyId ? 'Kopi af ' . $all[$copyId]['title'] :
     <?php if ($nextDates): ?>
       <p class="muted">Næste forekomster: <?= h(implode(', ', array_map(fn($d) => date_da($d, true), array_slice($nextDates, 0, 6)))) ?></p>
     <?php endif; ?>
+    <label class="check-label"><input type="checkbox" name="hidden" value="1" id="hidden" <?= $e['hidden'] ? 'checked' : '' ?>>
+      Vis ikke på årshjul (kladde)</label>
+    <p class="muted hint-below">En kladde står i listen ved siden af hjulet og kan findes med søgningen, men vises ikke i hjulet eller i kalenderabonnementet.</p>
+    <button type="button" class="btn" id="poll-open" aria-controls="poll" <?= $pf !== null ? 'hidden' : '' ?>>Find en dato</button>
+  </fieldset>
+
+  <!-- "Find en dato" (se Poll). Er afsnittet slået fra, er det disabled, så intet af det sendes med (app.js: Formular: Find en dato) -->
+  <fieldset id="poll" class="poll" <?= $pf === null ? 'hidden disabled' : '' ?>>
+    <legend>Find en dato</legend>
+    <input type="hidden" name="poll_on" value="1">
+    <input type="hidden" name="poll_chosen" id="poll-chosen" value="<?= (int)($pf['chosen'] ?? 0) ?: '' ?>">
+    <p class="muted">Foreslå datoer og tidspunkter, og vælg, hvem der skal svare. Når du gemmer, får nye deltagere en mail med et link,
+      hvor de svarer ja, hvis nødvendigt eller nej til hvert forslag. Du får en mail, hver gang nogen svarer.</p>
+    <div class="field">
+      <label for="poll-users-input">Deltagere * (begynd at skrive et navn)</label>
+      <div class="tokens" id="poll-users-picker" data-people="<?= h(json_encode($pollUsers)) ?>" data-name="poll_users[]"
+        data-empty="Ingen brugere matcher. Opret dem under &quot;Brugere&quot;." data-placeholder="fx Anne Holm">
+        <?php foreach ($pollChosenUsers as $u): ?>
+          <span class="token"><?= h($u['name']) ?><button type="button" class="token-x" title="Fjern <?= h($u['name']) ?>" aria-label="Fjern <?= h($u['name']) ?>">×</button><input type="hidden" name="poll_users[]" value="<?= (int)$u['id'] ?>"></span>
+        <?php endforeach; ?>
+        <input type="text" class="token-input" id="poll-users-input" autocomplete="off" placeholder="<?= $pollChosenUsers ? '' : 'fx Anne Holm' ?>"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="poll-users-suggest">
+        <ul class="token-suggest" id="poll-users-suggest" role="listbox" aria-label="Brugere" hidden></ul>
+      </div>
+    </div>
+    <div class="row">
+      <label>Svar inden<input type="date" name="poll_respond_by" value="<?= h($pf['respond_by'] ?? '') ?>"></label>
+      <span class="hint">Sidste dag, man kan svare. Tom = indtil en dato er valgt.</span>
+    </div>
+    <div class="field-label">Forslag *</div>
+    <div id="poll-options">
+      <?php foreach ($pollOptions as $o): ?>
+        <div class="row link-row poll-row">
+          <input type="hidden" name="poll_option[]" value="<?= (int)$o['id'] ?: '' ?>">
+          <label>Startdato<input type="date" name="poll_start_date[]" value="<?= h($o['start_date']) ?>"></label>
+          <label>Starttid<input type="time" name="poll_start_time[]" value="<?= h((string)$o['start_time']) ?>" data-keep></label>
+          <label>Slutdato<input type="date" name="poll_end_date[]" value="<?= h($o['end_date']) ?>"></label>
+          <label>Sluttid<input type="time" name="poll_end_time[]" value="<?= h((string)$o['end_time']) ?>" data-keep></label>
+          <button type="button" class="btn small" data-remove-row aria-label="Fjern forslag">✕</button>
+        </div>
+      <?php endforeach; ?>
+    </div>
+    <button type="button" class="btn small" data-add-link="poll-options">+ Tilføj forslag</button>
+    <p class="muted">Tomme tidspunkter betyder hele dagen. En tom slutdato er samme dag som startdatoen.</p>
+
+    <?php if ($poll && $poll['options']):
+      $answered = array_filter($poll['invitees'], fn($i) => $i['answered_at'] !== null);
+      $waiting = array_diff_key($poll['invitees'], $answered); ?>
+      <h3 class="poll-head">Svar</h3>
+      <p><?= count($answered) ?> af <?= count($poll['invitees']) ?> har svaret<?= $poll['respond_by'] ? ' · svarfrist ' . h(date_da($poll['respond_by'], true)) : '' ?>.
+        <a href="poll.php?id=<?= (int)$id ?>&amp;year=<?= $year ?>">Åbn svarsiden</a></p>
+      <?php if ($waiting): ?>
+        <p class="muted">Mangler svar fra: <?= h(implode(', ', array_map(fn($i) => $i['name'] . ($i['invited_at'] === null ? ' (invitationen er ikke sendt)' : ''), $waiting))) ?></p>
+      <?php endif; ?>
+      <p class="muted">Klik på "Brug" for at overføre forslaget til begivenhedens dato og tidspunktet til titlen. Når du gemmer, lukkes der for flere svar.</p>
+      <div class="table-wrap">
+      <table class="poll-results">
+        <thead><tr><th scope="col">Forslag</th><th scope="col">Ja</th><th scope="col">Hvis nødv.</th><th scope="col">Kan deltage</th><th scope="col"><span class="sr-only">Vælg</span></th></tr></thead>
+        <tbody>
+          <?php foreach ($poll['options'] as $o):
+            $t = $tally[$o['id']];
+            $names = [];
+            foreach ($poll['invitees'] as $uid => $i) {
+                $a = $poll['answers'][$uid][$o['id']] ?? null;
+                if ($a === 'yes' || $a === 'maybe') {
+                    $names[] = $i['name'] . ($a === 'maybe' ? ' (hvis nødvendigt)' : '');
+                }
+            }
+            $chosen = (int)($pf['chosen'] ?? 0) === $o['id']; ?>
+            <tr class="<?= $chosen ? 'is-chosen' : '' ?> <?= in_array($o['id'], $best, true) ? 'is-best' : '' ?>" data-option="<?= (int)$o['id'] ?>">
+              <td><?= h(Poll::optionText($o)) ?><?= in_array($o['id'], $best, true) ? ' <span class="poll-best">Flest kan</span>' : '' ?></td>
+              <td class="num"><?= $t['yes'] ?></td>
+              <td class="num"><?= $t['maybe'] ?></td>
+              <td class="poll-names"><?= h(implode(', ', $names)) ?></td>
+              <td><button type="button" class="btn small" data-poll-use="<?= (int)$o['id'] ?>" data-start="<?= h($o['start_date']) ?>" data-end="<?= h($o['end_date']) ?>"
+                data-time="<?= h(Poll::timeSuffix($o)) ?>" aria-pressed="<?= $chosen ? 'true' : 'false' ?>"
+                aria-label="<?= h('Brug ' . Poll::optionText($o)) ?>"><?= $chosen ? 'Valgt ✓' : 'Brug' ?></button></td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+      </div>
+      <p class="muted" id="poll-status" role="status"></p>
+      <?php $comments = array_filter($poll['invitees'], fn($i) => (string)$i['comment'] !== ''); ?>
+      <?php if ($comments): ?>
+        <ul class="plain poll-comments">
+          <?php foreach ($comments as $i): ?><li><strong><?= h($i['name']) ?>:</strong> <?= h($i['comment']) ?></li><?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+    <?php endif; ?>
+    <div class="actions">
+      <button type="button" class="btn danger small" id="poll-remove">Fjern "Find en dato"</button>
+    </div>
   </fieldset>
 
   <fieldset>

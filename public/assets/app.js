@@ -49,18 +49,21 @@
     updateSwatch();
   }
 
-  // --- Formular: vælg personer ved at skrive navnet; valgte vises som "navn ×," i feltet ---
-  var picker = document.getElementById('people-picker');
-  if (picker) {
+  // --- Formular: vælg personer (eller brugere til "Find en dato") ved at skrive navnet; valgte vises som "navn ×," i feltet ---
+  // data-people er listen at vælge fra, data-name navnet på de skjulte felter, data-empty teksten, når intet matcher
+  document.querySelectorAll('.tokens[data-people]').forEach(function (picker) {
     var all = JSON.parse(picker.getAttribute('data-people'));
+    var fieldName = picker.getAttribute('data-name') || 'people[]';
+    var emptyText = picker.getAttribute('data-empty') || 'Ingen personer matcher. Opret dem under "Personer".';
+    var placeholder = picker.getAttribute('data-placeholder') || 'fx Anne Holm';
     var input = picker.querySelector('.token-input');
     var list = picker.querySelector('.token-suggest');
     var active = -1;
     var chosen = function () {
-      return Array.prototype.map.call(picker.querySelectorAll('input[name="people[]"]'), function (i) { return +i.value; });
+      return Array.prototype.map.call(picker.querySelectorAll('input[type=hidden]'), function (i) { return +i.value; });
     };
     var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-    var updatePlaceholder = function () { input.placeholder = picker.querySelector('.token') ? '' : 'fx Anne Holm'; };
+    var updatePlaceholder = function () { input.placeholder = picker.querySelector('.token') ? '' : placeholder; };
     var hide = function () {
       list.hidden = true; active = -1;
       input.setAttribute('aria-expanded', 'false');
@@ -80,8 +83,8 @@
       var hits = all.filter(function (p) { return taken.indexOf(p.id) === -1 && p.name.toLowerCase().indexOf(q) !== -1; });
       if (!q && !hits.length) { hide(); return; }
       list.innerHTML = hits.length
-        ? hits.map(function (p) { return '<li role="option" id="people-opt-' + p.id + '" aria-selected="false" data-id="' + p.id + '">' + esc(p.name) + '</li>'; }).join('')
-        : '<li class="none" role="option" aria-disabled="true">Ingen personer matcher. Opret dem under "Personer".</li>';
+        ? hits.map(function (p) { return '<li role="option" id="' + picker.id + '-opt-' + p.id + '" aria-selected="false" data-id="' + p.id + '">' + esc(p.name) + '</li>'; }).join('')
+        : '<li class="none" role="option" aria-disabled="true">' + esc(emptyText) + '</li>';
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       input.removeAttribute('aria-activedescendant');
@@ -94,7 +97,7 @@
       var t = document.createElement('span');
       t.className = 'token';
       t.innerHTML = esc(p.name) + '<button type="button" class="token-x" title="Fjern ' + esc(p.name) + '" aria-label="Fjern ' + esc(p.name) + '">×</button>'
-        + '<input type="hidden" name="people[]" value="' + p.id + '">';
+        + '<input type="hidden" name="' + esc(fieldName) + '" value="' + p.id + '">';
       picker.insertBefore(t, input);
       input.value = '';
       updatePlaceholder();
@@ -129,13 +132,14 @@
         if (tokens.length) { tokens[tokens.length - 1].remove(); updatePlaceholder(); suggest(); }
       }
     });
-  }
+  });
 
-  // --- Formular: tilføj/fjern linkrækker (begivenhed og forekomst i modalen). data-add-link er id'et på rækkernes beholder ---
+  // --- Formular: tilføj/fjern rækker med links og forslag til "Find en dato". data-add-link er id'et på rækkernes beholder ---
+  // En ny række er en kopi af den sidste, tømt undtagen felterne med data-keep (fx tidspunkterne i et forslag)
   function addLinkRow(box) {
     var rows = box.querySelectorAll('.link-row');
     var row = rows[rows.length - 1].cloneNode(true);
-    row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    row.querySelectorAll('input:not([data-keep])').forEach(function (i) { i.value = ''; });
     box.appendChild(row);
     return row;
   }
@@ -146,6 +150,62 @@
     var row = ev.target.closest('.link-row');
     if (row.parentNode.querySelectorAll('.link-row').length > 1) row.remove(); else row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
   });
+
+  // --- Formular: Find en dato (se Poll). Er afsnittet slået fra, er det disabled, så intet af det sendes med ---
+  var pollBox = document.getElementById('poll');
+  var pollOpen = document.getElementById('poll-open');
+  if (pollBox && pollOpen) {
+    var draftBox = document.getElementById('hidden');
+    var setPoll = function (on) {
+      pollBox.hidden = !on;
+      pollBox.disabled = !on;
+      pollOpen.hidden = on;
+    };
+    pollOpen.addEventListener('click', function () {
+      setPoll(true);
+      if (draftBox) draftBox.checked = true; // indtil datoen er fundet, er begivenheden en kladde
+      document.getElementById('poll-users-input').focus();
+    });
+    document.getElementById('poll-remove').addEventListener('click', function () {
+      if (!confirm('Fjern "Find en dato"? Forslag og svar slettes, når du gemmer.')) return;
+      setPoll(false);
+      pollOpen.focus();
+    });
+    // En startdato udfylder slutdatoen, hvis den er tom eller før startdatoen
+    pollBox.addEventListener('change', function (ev) {
+      if (ev.target.name !== 'poll_start_date[]') return;
+      var end = ev.target.closest('.poll-row').querySelector('[name="poll_end_date[]"]');
+      if (!end.value || end.value < ev.target.value) end.value = ev.target.value;
+    });
+    // "Brug": forslagets datoer bliver begivenhedens, og tidspunktet sættes efter titlen (samme regel som Poll::titleWithTime).
+    // Et klik på det valgte forslag fjerner valget igen (datoen og titlen ændres ikke tilbage)
+    var chosenIn = document.getElementById('poll-chosen');
+    var pollStatus = document.getElementById('poll-status');
+    pollBox.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-poll-use]');
+      if (!btn) return;
+      var undo = chosenIn.value === btn.getAttribute('data-poll-use');
+      chosenIn.value = undo ? '' : btn.getAttribute('data-poll-use');
+      pollBox.querySelectorAll('[data-poll-use]').forEach(function (b) {
+        var on = !undo && b === btn;
+        b.textContent = on ? 'Valgt ✓' : 'Brug';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.closest('tr').classList.toggle('is-chosen', on);
+      });
+      if (undo) {
+        pollStatus.textContent = 'Valget er fjernet. Når du gemmer, kan der svares igen.';
+        return;
+      }
+      startIn.value = btn.getAttribute('data-start');
+      startIn.dispatchEvent(new Event('change'));
+      endIn.value = btn.getAttribute('data-end');
+      endIn.dispatchEvent(new Event('change'));
+      var title = document.querySelector('.event-form input[name="title"]');
+      title.value = title.value.replace(/\s+$/, '').replace(/ kl\. \d{2}\.\d{2}(–\d{2}\.\d{2})?$/, '') + btn.getAttribute('data-time');
+      if (draftBox) draftBox.checked = false;
+      pollStatus.textContent = 'Datoen er overført, tidspunktet står efter titlen, og "Vis ikke på årshjul" er slået fra. Gem for at lukke for flere svar.';
+    });
+  }
 
   // --- Kategorier: vælges en baggrundsfarve, sættes fluebenet i "Baggrund", ellers gemmes farven ikke ---
   document.addEventListener('input', function (ev) {
@@ -233,6 +293,7 @@
       box.parentNode.title = !canEdit ? '' : locked ? 'Kan først krydses af, når forudsætningerne er opfyldt' : 'Marker som opfyldt';
       field('status').hidden = !locked;
       field('overdue').hidden = !d.overdue;
+      field('draft').hidden = !d.draft;
       field('completed').textContent = d.completed || '';
       field('completed').hidden = !d.completed;
 
@@ -318,6 +379,8 @@
       if (d.edit) field('edit').href = d.edit;
       field('copy').hidden = !d.copy;
       if (d.copy) field('copy').href = d.copy;
+      field('poll').hidden = !d.poll;
+      if (d.poll) field('poll').href = d.poll;
       modal.showModal();
     };
     wheelEl.addEventListener('click', function (ev) {
@@ -397,7 +460,7 @@
   if (search && occData) {
     var norm = function (s) { return s.toLocaleLowerCase('da'); };
     var hay = JSON.parse(occData.textContent).map(function (d) {
-      return norm([d.title, d.description, d.category].concat(d.people).join('\n'));
+      return norm([d.title, d.description, d.category].concat(d.people, d.draft ? ['kladde'] : []).join('\n'));
     });
     var listItems = document.querySelectorAll('#event-list > .occ[data-occ]');
     var months = document.querySelectorAll('#event-list > .month');
@@ -549,6 +612,7 @@
         done: el.classList.contains('is-done'),
         blocked: el.classList.contains('is-blocked'),
         overdue: el.classList.contains('is-overdue'),
+        draft: el.classList.contains('is-draft'),
         note: (el.querySelector('.occ-note') || { textContent: '' }).textContent.trim()
       });
     });
@@ -570,7 +634,7 @@
       if (r.month) { y += 3; pdf.setFontSize(12); pdf.setFont(undefined, 'bold'); pdf.text(r.month, 15, y); pdf.setFont(undefined, 'normal'); y += 6; return; }
       pdf.setFontSize(10);
       if (r.overdue) pdf.setTextColor(214, 69, 69);
-      pdf.text((r.done ? '[x] ' : '[  ] ') + r.title + ' (' + r.category + ')' + (r.overdue ? '  (overskredet)' : '') + (r.blocked && !r.done ? '  (venter på forudsætning)' : ''), 18, y); y += 4.5;
+      pdf.text((r.done ? '[x] ' : '[  ] ') + r.title + ' (' + r.category + ')' + (r.draft ? '  (kladde)' : '') + (r.overdue ? '  (overskredet)' : '') + (r.blocked && !r.done ? '  (venter på forudsætning)' : ''), 18, y); y += 4.5;
       pdf.setTextColor(0);
       pdf.setFontSize(8); pdf.setTextColor(100);
       pdf.splitTextToSize(r.meta + (r.people ? ' · ' + r.people : ''), 175).forEach(function (line) { pdf.text(line, 24, y); y += 4; });

@@ -45,6 +45,11 @@ test('Filtreret skabelon har kun brugte kategorier og personer og udelader afhæ
     assert_same([], $tpl['events'][0]['depends_on']);
 });
 
+test('Kladder ("Vis ikke på årshjul") følger med i skabelonen', function () {
+    $tpl = Template::build([1 => tpl_ev(['id' => 1, 'hidden' => true]), 2 => tpl_ev(['id' => 2])], TPL_CATEGORIES, TPL_PEOPLE, false);
+    assert_same([true, false], array_column($tpl['events'], 'hidden'));
+});
+
 // --- Template::parse ---
 
 test('En eksporteret skabelon kan læses igen', function () {
@@ -68,6 +73,7 @@ test('Ugyldige skabeloner afvises med en fejl', function () {
         'ugyldig startdato'   => json_encode(['events' => [['start_date' => '2026-13-01'] + $valid['events'][0]]] + $valid),
         'ugyldig farve'       => json_encode(['categories' => [['name' => 'Økonomi', 'color' => 'rød']]] + $valid),
         'titel som liste'     => json_encode(['events' => [['title' => ['x']] + $valid['events'][0]]] + $valid),
+        'hidden som tekst'    => json_encode(['events' => [['hidden' => 'ja'] + $valid['events'][0]]] + $valid),
         'person som tal'      => json_encode(['events' => [['people' => [7]] + $valid['events'][0]]] + $valid),
     ];
     foreach ($cases as $name => $json) {

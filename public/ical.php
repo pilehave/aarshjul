@@ -17,7 +17,8 @@ if (!$user) {
 $personId = (int)($_GET['person'] ?? 0) ?: null;
 $categoryId = (int)($_GET['category'] ?? 0) ?: null;
 [$from, $to] = Ical::window(date('Y-m-d'));
-$occ = Events::occurrencesBetween($from, $to, $personId, $categoryId);
+// Kladder ("Vis ikke på årshjul") kommer ikke med i kalenderen
+$occ = Events::onWheel(Events::occurrencesBetween($from, $to, $personId, $categoryId));
 
 // Kalenderens navn, fx "Årshjul – Anne Holm". Filnavnet efter ical.php/ i adressen (se Ical::url) bruges ikke her
 $name = Ical::name($personId, $categoryId);

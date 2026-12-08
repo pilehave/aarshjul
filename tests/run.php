@@ -68,6 +68,7 @@ function ev(array $overrides = []): array
         'rule_weekday'  => null,
         'rule_month'    => null,
         'depends_on'    => [],
+        'hidden'        => false,
     ];
 }
 

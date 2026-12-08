@@ -182,6 +182,17 @@ ved hvert push og pull request.
   Adressen indeholder en hemmelig nøgle pr. bruger. Under Min konto kan man lave en ny, så den gamle holder op med at
   virke, og feedet stopper, hvis brugeren deaktiveres. Kalenderprogrammerne henter selv ændringer, Outlook og Google
   ofte kun nogle gange i døgnet. Kræver migrationen `sql/migrations/2026-11-06-ical-token.sql` på eksisterende databaser.
+- **Kladder**: "Vis ikke på årshjul" på en begivenhed gør den til en kladde. Den står i listen (mærket "Kladde"),
+  i søgningen og i Excel-eksporten, men ikke i hjulet, SVG/PNG/PDF-hjulet eller kalenderabonnementet. Søg på
+  "kladde" for at finde dem alle.
+- **Find en dato** (som Doodle): på en begivenhed kan en administrator foreslå datoer med start- og sluttidspunkt,
+  vælge hvilke brugere der skal svare og sætte en "Svar inden"-dato. Når begivenheden gemmes, får nye deltagere en
+  mail ("Invitation til … – find dato") fra den, der inviterer, med et link til `poll.php` (kræver login). Her svarer
+  de ja, hvis nødvendigt eller nej til hvert forslag og kan skrive en kommentar; alle kan se hinandens svar.
+  Opretteren får en mail for hvert svar. På begivenheden vises, hvor mange der kan hvert forslag, og "Brug" overfører
+  forslaget til begivenhedens dato og tidspunktet til titlen (fx "Bestyrelsesmøde kl. 17.00–19.00"). Når den gemmes
+  med et valgt forslag, er der lukket for svar. Forsiden minder inviterede om spørgsmål, de mangler at svare på.
+  Kræver migrationen `sql/migrations/2026-12-07-find-en-dato.sql` på eksisterende databaser.
 
 ## Opbygning
 
@@ -200,9 +211,10 @@ src/Template.php      Skabeloner: eksport og import af begivenheder som JSON
 src/Wheel.php         Tegner hjulet som SVG
 src/Xlsx.php          Minimal .xlsx-skriver
 src/Ical.php          Kalenderabonnement: nøgler og iCal-filen (ical.php)
+src/Poll.php          Find en dato: forslag, invitationer, svar og mails
 public/               Webrod: index.php (hjul + liste), search.php (søgning i alle år), event.php (formular), categories.php, people.php, settings.php,
                       action.php (flueben og noter pr. forekomst),
-                      import.php + export_json.php (skabelon), download.php (filer), logo.php (topbarens logo), ical.php (kalenderabonnement), export_xlsx.php, wheel_svg.php, assets/
+                      poll.php (svar på Find en dato), import.php + export_json.php (skabelon), download.php (filer), logo.php (topbarens logo), ical.php (kalenderabonnement), export_xlsx.php, wheel_svg.php, assets/
 storage/uploads/      Uploadede filer
 ```
 
