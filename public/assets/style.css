@@ -242,6 +242,60 @@ ul.plain li { padding: 3px 0; }
 .actions { display: flex; gap: 8px; }
 .delete-form { margin-top: 24px; max-width: 860px; text-align: right; }
 
+/* Kladder ("Vis ikke på årshjul") står kun i listen, med stiplet kant */
+.occ.is-draft { border-left-style: dashed; }
+.occ-draft, .modal-status.draft { display: inline-block; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 4px;
+  font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.occ-draft { margin-left: 6px; vertical-align: 1px; }
+.check-label { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.check-label input { margin: 0; }
+.hint-below { margin: -4px 0 12px; font-size: 14px; }
+
+/* Find en dato: afsnittet på event.php og svarsiden poll.php */
+.poll-pending { background: #eef2f9; border-color: #c9d5ec; }
+.poll-row > label { flex: 0 0 auto; }
+.poll-row input[type=time] { width: 7.5em; }
+.poll .field-label { margin-top: 12px; }
+.poll .actions { margin-top: 14px; }
+.poll-head { font-size: 16px; margin: 18px 0 4px; }
+.table-wrap { overflow-x: auto; }
+.poll-results, .poll-grid { border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+.poll-results th, .poll-results td, .poll-grid th, .poll-grid td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: middle; }
+.poll-results thead th, .poll-grid thead th { color: var(--muted); font-weight: 600; }
+.poll-results .num { text-align: right; }
+.poll-results .poll-names { color: var(--muted); }
+.poll-results tr.is-chosen, .poll-grid .is-chosen { background: #e6f4ea; }
+.poll-best, .poll-flag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 600;
+  background: #eef2f9; color: var(--ink); white-space: nowrap; }
+.poll-desc { white-space: pre-line; margin: 0 0 12px; overflow-wrap: anywhere; }
+.poll-grid { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.poll-grid thead th:not(:first-child), .poll-grid td { text-align: center; min-width: 7.5em; }
+.poll-grid thead th.is-best { color: var(--ink); }
+.poll-grid .poll-day, .poll-grid .poll-time, .poll-grid .poll-flag { display: block; }
+.poll-grid .poll-day { color: var(--ink); }
+.poll-grid .poll-flag { margin: 4px auto 0; width: max-content; }
+.poll-grid tbody th { font-weight: 600; white-space: nowrap; }
+.poll-grid tr.is-me { background: #f8fafd; }
+.poll-wait { display: block; font-size: 12px; font-weight: normal; color: var(--muted); }
+.poll-grid tfoot td.is-best { background: #e6f4ea; }
+.ans { font-weight: 700; }
+.ans-yes { background: #e6f4ea; color: var(--ok); }
+.ans-maybe { background: #fff8e1; color: var(--warn); }
+.ans-no { color: var(--muted); }
+/* Svarknapper: tre radioknapper pr. forslag, vist som en lille knapgruppe */
+.poll-pick { display: inline-flex; flex-direction: column; gap: 3px; }
+.poll-pick label { display: block; margin: 0; cursor: pointer; }
+.poll-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.poll-pick label > span { display: block; padding: 2px 8px; border: 1px solid var(--field-border); border-radius: 6px; font-size: 13px;
+  white-space: nowrap; background: #fff; }
+.poll-pick label:hover > span { border-color: var(--ink); }
+.poll-pick input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 1px; }
+.poll-pick .pick-yes input:checked + span { background: var(--ok); border-color: var(--ok); color: #fff; }
+.poll-pick .pick-maybe input:checked + span { background: #f5d77a; border-color: var(--warn); color: var(--ink); }
+.poll-pick .pick-no input:checked + span { background: var(--muted); border-color: var(--muted); color: #fff; }
+.poll-comment { max-width: 560px; }
+.poll-comments li { overflow-wrap: anywhere; }
+
 @media print {
   .topbar, .toolbar, .check, .legend, .wheel-export { display: none; }
   .layout { display: block; }

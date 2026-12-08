@@ -3,13 +3,17 @@ declare(strict_types=1);
 
 final class Events
 {
-    /** Alle begivenheder med personer, links, filer og afhængigheder, nøglet på id. */
+    /**
+     * Alle begivenheder med personer, links, filer og afhængigheder, nøglet på id.
+     * hidden (bool) er "Vis ikke på årshjul": en kladde, der står i listen, men ikke i hjulet, eksporten af det eller kalenderen.
+     */
     public static function all(): array
     {
         $pdo = db();
         $events = [];
         foreach ($pdo->query('SELECT e.*, c.name AS category_name, c.color, c.ring_color AS category_ring_color FROM events e
             JOIN categories c ON c.id = e.category_id ORDER BY e.start_date, e.title') as $e) {
+            $e['hidden'] = !empty($e['hidden']); // false, hvis kolonnen ikke findes endnu (migrationen er ikke kørt)
             $e += ['people' => [], 'links' => [], 'files' => [], 'depends_on' => []];
             $events[(int)$e['id']] = $e;
         }
@@ -284,11 +288,12 @@ final class Events
 
     /**
      * Matcher begivenheden søgningen? Hvert ord i $query skal stå et sted i titel, beskrivelse, kategori eller personernes navne,
-     * uanset store og små bogstaver. Samme regel som søgningen i app.js.
+     * uanset store og små bogstaver. En kladde ("Vis ikke på årshjul") matcher også ordet "kladde". Samme regel som søgningen i app.js.
      */
     public static function matches(array $event, string $query): bool
     {
-        $hay = implode("\n", [$event['title'], (string)$event['description'], $event['category_name'], ...array_column($event['people'], 'name')]);
+        $hay = implode("\n", [$event['title'], (string)$event['description'], $event['category_name'], ...array_column($event['people'], 'name'),
+            ...(empty($event['hidden']) ? [] : ['kladde'])]);
         foreach (preg_split('/\s+/u', trim($query), -1, PREG_SPLIT_NO_EMPTY) as $word) {
             if (mb_stripos($hay, $word) === false) {
                 return false;
@@ -321,6 +326,12 @@ final class Events
         }
         usort($rows, fn($a, $b) => [$a['next'] === null, $a['next'], $a['event']['title']] <=> [$b['next'] === null, $b['next'], $b['event']['title']]);
         return $rows;
+    }
+
+    /** Forekomsterne, der skal vises i hjulet: alle undtagen kladder ("Vis ikke på årshjul"). Nøglerne bevares (se data-occ i Wheel). */
+    public static function onWheel(array $occurrences): array
+    {
+        return array_filter($occurrences, fn($o) => empty($o['event']['hidden']));
     }
 
     /** Ville det give en cirkel, hvis $eventId afhænger af $dependsOn? */
@@ -443,15 +454,16 @@ final class Events
             $pdo->beginTransaction();
         }
         try {
+            // hidden: "Vis ikke på årshjul" (en kladde, der kun står i listen)
             $vals = [$title, trim((string)($in['description'] ?? '')) ?: null, $categoryId, $startDate, $endDate,
-                $duration, $rec, $interval, $ruleMonth, $ruleWeekday, $ruleNth];
+                $duration, $rec, $interval, $ruleMonth, $ruleWeekday, $ruleNth, empty($in['hidden']) ? 0 : 1];
             if ($id) {
                 $pdo->prepare('UPDATE events SET title=?, description=?, category_id=?, start_date=?, end_date=?, duration_days=?,
-                    recurrence=?, rec_interval=?, rule_month=?, rule_weekday=?, rule_nth=? WHERE id=?')
+                    recurrence=?, rec_interval=?, rule_month=?, rule_weekday=?, rule_nth=?, hidden=? WHERE id=?')
                     ->execute([...$vals, $id]);
             } else {
                 $pdo->prepare('INSERT INTO events (title, description, category_id, start_date, end_date, duration_days,
-                    recurrence, rec_interval, rule_month, rule_weekday, rule_nth) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+                    recurrence, rec_interval, rule_month, rule_weekday, rule_nth, hidden) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
                     ->execute($vals);
                 $id = (int)$pdo->lastInsertId();
             }

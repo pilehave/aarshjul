@@ -31,6 +31,7 @@ require __DIR__ . '/Auth.php';
 require __DIR__ . '/Users.php';
 require __DIR__ . '/PasswordReset.php';
 require __DIR__ . '/Ical.php';
+require __DIR__ . '/Poll.php';
 
 function config(string $key)
 {

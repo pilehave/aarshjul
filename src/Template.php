@@ -41,6 +41,7 @@ final class Template
                 'people'        => array_column($e['people'], 'name'),
                 'links'         => array_map(fn($l) => ['url' => $l['url'], 'label' => $l['label'] ?: null], $e['links']),
                 'depends_on'    => array_values(array_filter($e['depends_on'], fn($d) => isset($events[$d]))),
+                'hidden'        => !empty($e['hidden']), // "Vis ikke på årshjul" (kladde). Mangler i ældre skabeloner
             ]);
             $rows[] = $row;
         }
@@ -113,6 +114,9 @@ final class Template
                 if (isset($e[$f]) && !is_scalar($e[$f])) {
                     $errors[] = "$name har en ugyldig værdi i \"$f\".";
                 }
+            }
+            if (isset($e['hidden']) && !is_bool($e['hidden'])) {
+                $errors[] = "$name har en ugyldig værdi i \"hidden\".";
             }
             if (!self::isDate($e['start_date'] ?? null)) {
                 $errors[] = "$name har en ugyldig startdato.";
@@ -261,6 +265,7 @@ final class Template
                 'people'       => array_map(fn($p) => $personIds[mb_strtolower(trim($p))], $e['people'] ?? []),
                 'link_url'     => array_column($e['links'] ?? [], 'url'),
                 'link_label'   => array_map(fn($l) => $l['label'] ?? '', $e['links'] ?? []),
+                'hidden'       => !empty($e['hidden']) ? 1 : '',
             ];
             [$id, $errs] = Events::save(null, $in, []);
             foreach ($errs as $err) {

@@ -22,6 +22,9 @@ $isAdmin = Auth::can('admin');          // må redigere begivenheder, kategorier
 $canEdit = Auth::can('contributor');    // må sætte flueben og skrive noter på forekomster
 $myPersonId = (int)Auth::user()['person_id'] ?: null;
 $myId = (int)Auth::user()['id'];
+// "Find en dato": begivenheder med en afstemning, og dem, den indloggede mangler at svare på
+$pollIds = Poll::eventIds();
+$pendingPolls = Poll::pendingFor($myId, date('Y-m-d'));
 // En bidragyder må kun slette sine egne filer på en forekomst (håndhæves i Events::saveOccurrence)
 $canDeleteFile = fn(array $f) => $isAdmin || ($canEdit && (int)$f['uploaded_by'] === $myId);
 /** Begivenhedens titel, som link til redigering for administratorer */
@@ -58,6 +61,8 @@ $details = array_map(fn(array $o) => [
     'files'       => array_map(fn($f) => ['id' => (int)$f['id'], 'name' => $f['original_name'], 'kb' => (int)ceil($f['size_bytes'] / 1024),
         'by' => Events::uploadedText($f), 'delete' => $canDeleteFile($f)], $o['files']),
     'blocked'     => $o['blocked'],
+    'draft'       => $o['event']['hidden'],
+    'poll'        => isset($pollIds[(int)$o['event']['id']]) ? 'poll.php?id=' . (int)$o['event']['id'] . '&year=' . $year : null,
     'edit'        => $isAdmin ? 'event.php?id=' . (int)$o['event']['id'] . '&year=' . $year : null,
     'copy'        => $isAdmin ? 'event.php?copy=' . (int)$o['event']['id'] . '&year=' . $year : null,
 ], $occ);
@@ -75,6 +80,12 @@ $monthButtons = $period['quarter'] ? Period::monthsOfQuarter($year, $period['qua
 
 page_header("Årshjul $label");
 ?>
+<?php if ($pendingPolls): ?>
+  <div class="flash poll-pending" role="status">
+    <strong>Find en dato:</strong> Du er inviteret til at svare på
+    <?php foreach ($pendingPolls as $n => $pp): ?><?= $n ? ', ' : '' ?><a href="poll.php?id=<?= $pp['event_id'] ?>&amp;year=<?= $year ?>"><?= h($pp['title']) ?></a><?= $pp['respond_by'] ? ' (senest ' . h(date_da($pp['respond_by'])) . ')' : '' ?><?php endforeach; ?>.
+  </div>
+<?php endif; ?>
 <div class="toolbar">
  <div class="toolbar-row">
   <div class="yearnav">
@@ -161,7 +172,7 @@ page_header("Årshjul $label");
       <button class="btn" type="button" data-export="pdf" title="Eksportér hjul og liste som PDF">PDF</button>
       <a class="btn" href="wheel_svg.php<?= h($q(['download' => 1])) ?>" title="Eksportér hjulet som SVG">SVG</a>
     </div>
-    <?= Wheel::svg($year, $occ, true, $period) ?>
+    <?= Wheel::svg($year, Events::onWheel($occ), true, $period) /* kladder står kun i listen */ ?>
     <p class="legend">
       <span class="lg done"></span> Opfyldt
       <span class="lg blocked"></span> Venter på forudsætning
@@ -182,7 +193,7 @@ page_header("Årshjul $label");
       if ($m !== $curMonth): $curMonth = $m; ?>
         <h2 class="month"><?= ucfirst(MONTHS_DA[(int)substr($m, 5)]) ?><?= $crossesYear ? ' ' . substr($m, 0, 4) : '' ?></h2>
       <?php endif; ?>
-      <article data-occ="<?= (int)$k ?>" class="occ <?= $o['done'] ? 'is-done' : '' ?> <?= $o['blocked'] ? 'is-blocked' : '' ?> <?= $o['overdue'] ? 'is-overdue' : '' ?>" style="--c: <?= h($ev['color']) ?>">
+      <article data-occ="<?= (int)$k ?>" class="occ <?= $ev['hidden'] ? 'is-draft' : '' ?> <?= $o['done'] ? 'is-done' : '' ?> <?= $o['blocked'] ? 'is-blocked' : '' ?> <?= $o['overdue'] ? 'is-overdue' : '' ?>" style="--c: <?= h($ev['color']) ?>">
         <form method="post" action="action.php" class="check">
           <?= csrf_field() ?>
           <input type="hidden" name="do" value="toggle">
@@ -199,10 +210,12 @@ page_header("Årshjul $label");
             <span class="occ-title"><?= h($ev['title']) ?></span>
           <?php endif; ?>
           <span class="occ-cat"><?= h($ev['category_name']) ?></span>
+          <?php if ($ev['hidden']): ?><span class="occ-draft" title="Vises ikke på årshjulet">Kladde</span><?php endif; ?>
           <?php if ($o['overdue']): ?><span class="occ-overdue">Overskredet</span><?php endif; ?>
           <div class="occ-meta">
             <?= h(period_da($o['date'], $o['end'])) ?>
             · <?= h(Recurrence::describe($ev)) ?>
+            <?php if (isset($pollIds[(int)$ev['id']])): ?> · <a href="poll.php?id=<?= (int)$ev['id'] ?>&amp;year=<?= $year ?>">Find en dato</a><?php endif; ?>
           </div>
           <?php if ($o['completed']): ?>
             <div class="occ-by"><span aria-hidden="true">✓</span> <?= h(Events::completedText($o['completed'])) ?></div>
@@ -258,6 +271,7 @@ page_header("Årshjul $label");
     <label><input type="checkbox" name="done" value="1" <?= $canEdit ? '' : 'disabled' ?>> Opfyldt</label>
     <span class="modal-status wait" data-f="status" hidden><span aria-hidden="true">⏳</span> Venter på forudsætning</span>
     <span class="modal-status overdue" data-f="overdue" hidden>Overskredet</span>
+    <span class="modal-status draft" data-f="draft" hidden>Kladde, vises ikke på årshjulet</span>
     <span class="occ-by" data-f="completed" hidden></span>
   </form>
   <dl class="modal-facts">
@@ -299,6 +313,7 @@ page_header("Årshjul $label");
   </form>
   <div class="actions">
     <a class="btn primary" data-f="edit" href="#">Redigér begivenhed</a>
+    <a class="btn" data-f="poll" href="#">Find en dato</a>
     <a class="btn" data-f="copy" href="#">Kopiér</a>
     <button type="button" class="btn" data-close>Luk</button>
   </div>

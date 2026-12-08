@@ -58,7 +58,7 @@ page_header($query !== '' ? "Søgning: $query" : 'Søgning');
     // Åbner forekomsten i det årshjul, den ligger i, med samme søgning (se #forekomst= i app.js)
     $wheelUrl = $date ? 'index.php?' . http_build_query(array_filter(['year' => wheel_year($date)] + $filters)) . '#forekomst=' . (int)$ev['id'] . '_' . $date : null;
   ?>
-    <article class="occ" style="--c: <?= h($ev['color']) ?>">
+    <article class="occ <?= $ev['hidden'] ? 'is-draft' : '' ?>" style="--c: <?= h($ev['color']) ?>">
       <div class="occ-body">
         <?php if ($wheelUrl): ?>
           <a class="occ-title" href="<?= h($wheelUrl) ?>"><?= h($ev['title']) ?></a>
@@ -66,6 +66,7 @@ page_header($query !== '' ? "Søgning: $query" : 'Søgning');
           <span class="occ-title"><?= h($ev['title']) ?></span>
         <?php endif; ?>
         <span class="occ-cat"><?= h($ev['category_name']) ?></span>
+        <?php if ($ev['hidden']): ?><span class="occ-draft" title="Vises ikke på årshjulet">Kladde</span><?php endif; ?>
         <div class="occ-meta">
           <?php if ($next && $next < $today): ?>I gang siden <?= h(date_da($next, true)) ?>
           <?php elseif ($next): ?>Næste gang <?= h(date_da($next, true)) ?>

@@ -5,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS aarshjul CHARACTER SET utf8mb4 COLLATE utf8mb4_dan
 USE aarshjul;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS password_resets, login_attempts, users, settings, occurrence_files, occurrence_links, occurrence_notes, event_completions, event_dependencies, event_files, event_links, event_people, people, events, categories;
+DROP TABLE IF EXISTS poll_answers, poll_invitees, polls, poll_options, password_resets, login_attempts, users, settings, occurrence_files, occurrence_links, occurrence_notes, event_completions, event_dependencies, event_files, event_links, event_people, people, events, categories;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Indstillinger for hele årshjulet som navn/værdi-par (fx start_month = 8 for august).
@@ -39,6 +39,7 @@ CREATE TABLE events (
     rule_month      TINYINT UNSIGNED NULL,      -- 1-12, NULL = hver måned (nth_weekday, last_week)
     rule_weekday    TINYINT UNSIGNED NULL,      -- 1=mandag ... 7=søndag (nth_weekday, week_number)
     rule_nth        TINYINT NULL,               -- 1-4 eller -1 = sidste (nth_weekday); ugenummer 1-53 (week_number)
+    hidden          TINYINT(1) NOT NULL DEFAULT 0, -- "Vis ikke på årshjul": en kladde, der kun står i listen
     created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_events_category FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -177,4 +178,50 @@ CREATE TABLE occurrence_files (
     KEY idx_occurrence_files (event_id, occurrence_date),
     FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
     CONSTRAINT fk_occurrence_files_user FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- "Find en dato": en afstemning om tidspunktet for en begivenhed (som Doodle). Højst én pr. begivenhed.
+-- Forslagene (poll_options) gemmes før polls, så det valgte forslag kan pege på dem.
+CREATE TABLE poll_options (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    event_id    INT UNSIGNED NOT NULL,
+    start_date  DATE NOT NULL,
+    start_time  TIME NULL,                       -- NULL = hele dagen
+    end_date    DATE NOT NULL,
+    end_time    TIME NULL,
+    KEY idx_poll_options_event (event_id, start_date),
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE polls (
+    event_id          INT UNSIGNED NOT NULL PRIMARY KEY,
+    created_by        INT UNSIGNED NULL,         -- opretteren får en mail, når nogen svarer
+    respond_by        DATE NULL,                 -- "Svar inden" (sidste dag, man kan svare)
+    chosen_option_id  INT UNSIGNED NULL,         -- det forslag, der er valgt som begivenhedens dato. Lukker for svar
+    created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+    CONSTRAINT fk_polls_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_polls_chosen FOREIGN KEY (chosen_option_id) REFERENCES poll_options(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- De inviterede brugere. invited_at er sat, når invitationen er sendt; answered_at, når brugeren har svaret.
+CREATE TABLE poll_invitees (
+    event_id     INT UNSIGNED NOT NULL,
+    user_id      INT UNSIGNED NOT NULL,
+    invited_at   TIMESTAMP NULL,
+    answered_at  TIMESTAMP NULL,
+    comment      VARCHAR(500) NULL,
+    PRIMARY KEY (event_id, user_id),
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Svar pr. forslag: ja, hvis nødvendigt (maybe) eller nej.
+CREATE TABLE poll_answers (
+    option_id  INT UNSIGNED NOT NULL,
+    user_id    INT UNSIGNED NOT NULL,
+    answer     ENUM('yes','maybe','no') NOT NULL,
+    PRIMARY KEY (option_id, user_id),
+    FOREIGN KEY (option_id) REFERENCES poll_options(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
