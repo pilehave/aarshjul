@@ -177,7 +177,7 @@ ved hvert push og pull request.
   i stedet for at blive hentet fra et CDN. Indtil den er hentet, vises "Geist Fallback", der er Arial skaleret til
   Geists mål. I SVG-, PNG- og PDF-eksporten er fonten lagt ind i hjulet, så det ser ens ud overalt.
 - **Kalenderabonnement** (iCal): "Abonnér i kalender" på forsiden giver en adresse, man kan abonnere på i Outlook,
-  Google Kalender eller Apple Kalender. Den følger forsidens filter på person og kategori. Hver forekomst fra et år
+  Google Kalender, Apple Kalender eller Thunderbird. Den følger forsidens filter på person og kategori. Hver forekomst fra et år
   tilbage til to år frem bliver en heldagsbegivenhed med kategori, personer, status, beskrivelse, note og links.
   Adressen indeholder en hemmelig nøgle pr. bruger. Under Min konto kan man lave en ny, så den gamle holder op med at
   virke, og feedet stopper, hvis brugeren deaktiveres. Kalenderprogrammerne henter selv ændringer, Outlook og Google
