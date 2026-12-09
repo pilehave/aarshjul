@@ -70,7 +70,7 @@ page_header('Min konto');
         <button class="btn danger" type="submit" onclick="return confirm('Den gamle adresse holder op med at virke. Fortsæt?')">Lav ny adresse</button>
       </div>
     <?php else: ?>
-      <p>Abonnér på årshjulet i Outlook, Google Kalender eller Apple Kalender, så begivenhederne vises i din egen kalender.</p>
+      <p>Abonnér på årshjulet i Outlook, Google Kalender, Apple Kalender eller Thunderbird, så begivenhederne vises i din egen kalender.</p>
       <div class="actions">
         <button class="btn primary" type="submit">Opret kalenderadresse</button>
       </div>

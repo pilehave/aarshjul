@@ -76,6 +76,7 @@ function ical_address(string $url): void
         <li><strong>Outlook</strong>: Kalender → Tilføj kalender → Abonnér fra internettet → indsæt adressen.</li>
         <li><strong>Google Kalender</strong> (på en computer): Andre kalendere → + → Fra webadresse → indsæt adressen.</li>
         <li><strong>Apple Kalender</strong>: Arkiv → Nyt kalenderabonnement → indsæt adressen.</li>
+        <li><strong>Thunderbird</strong>: Kalender → Tilføj kalender... → På netværket → indsæt adressen i Adresse → Find kalendere → Abonnér.</li>
       </ul>
       <p class="muted">Kalenderen viser forekomster fra et år tilbage til to år frem. Kalenderprogrammet henter selv ændringer,
         men Outlook og Google gør det ofte kun nogle gange i døgnet.</p>
