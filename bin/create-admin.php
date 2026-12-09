@@ -38,9 +38,9 @@ function ask(string $prompt, bool $hidden = false): string
     return rtrim($line, "\r\n");
 }
 
-$email = mb_strtolower(trim($argv[1] ?? ask('Mail: ')));
+$email = mb_strtolower(trim($argv[1] ?? ask('E-mail: ')));
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    fwrite(STDERR, "Ugyldig mailadresse.\n");
+    fwrite(STDERR, "Ugyldig e-mailadresse.\n");
     exit(1);
 }
 

@@ -446,7 +446,7 @@ final class Poll
             . "Forslag:\n" . implode('', array_map(fn($o) => "- $o\n", $options)) . "\n"
             . 'Svar her' . ($respondBy !== null ? ' senest ' . date_da($respondBy, true) : '') . ":\n\n"
             . "$link\n\n"
-            . "Du logger ind med din mailadresse. Svarer du på denne mail, går svaret til $inviter.\n";
+            . "Du logger ind med din e-mailadresse. Svarer du på denne e-mail, går svaret til $inviter.\n";
     }
 
     public static function answerSubject(string $name, string $title): string

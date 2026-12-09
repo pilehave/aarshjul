@@ -126,7 +126,7 @@ page_header($id ? $e['title'] : ($copyId ? 'Kopi af ' . $all[$copyId]['title'] :
     <?php if (!$categories): ?>
       <p class="muted">Der er ingen kategorier endnu. <a href="categories.php?year=<?= $year ?>">Opret en kategori</a> først.</p>
     <?php endif; ?>
-    <label>Beskrivelse<textarea name="description" rows="4" placeholder="fx &quot;Dagsorden fremsendes på mail&quot;"><?= h($e['description']) ?></textarea></label>
+    <label>Beskrivelse<textarea name="description" rows="4" placeholder="fx &quot;Dagsorden fremsendes på e-mail&quot;"><?= h($e['description']) ?></textarea></label>
     <div class="field">
       <label for="people-input">Personer (begynd at skrive et navn)</label>
       <div class="tokens" id="people-picker" data-people="<?= h(json_encode(array_values(array_map(fn($p) => ['id' => (int)$p['id'], 'name' => $p['name']], $people)))) ?>">
@@ -213,8 +213,8 @@ page_header($id ? $e['title'] : ($copyId ? 'Kopi af ' . $all[$copyId]['title'] :
     <legend>Find en dato</legend>
     <input type="hidden" name="poll_on" value="1">
     <input type="hidden" name="poll_chosen" id="poll-chosen" value="<?= (int)($pf['chosen'] ?? 0) ?: '' ?>">
-    <p class="muted">Foreslå datoer og tidspunkter, og vælg, hvem der skal svare. Når du gemmer, får nye deltagere en mail med et link,
-      hvor de svarer ja, hvis nødvendigt eller nej til hvert forslag. Du får en mail, hver gang nogen svarer.</p>
+    <p class="muted">Foreslå datoer og tidspunkter, og vælg, hvem der skal svare. Når du gemmer, får nye deltagere en e-mail med et link,
+      hvor de svarer ja, hvis nødvendigt eller nej til hvert forslag. Du får en e-mail, hver gang nogen svarer.</p>
     <div class="field">
       <label for="poll-users-input">Deltagere * (begynd at skrive et navn)</label>
       <div class="tokens" id="poll-users-picker" data-people="<?= h(json_encode($pollUsers)) ?>" data-name="poll_users[]"

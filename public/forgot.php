@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         PasswordReset::request($email);
     }
     // Samme svar, uanset om mailen findes
-    flash('Hvis adressen hører til en bruger, er der sendt en mail med et link til at vælge en ny adgangskode. Linket virker i '
+    flash('Hvis adressen hører til en bruger, er der sendt en e-mail med et link til at vælge en ny adgangskode. Linket virker i '
         . PasswordReset::RESET_MINUTES . ' minutter.');
     redirect('login.php');
 }
@@ -22,8 +22,8 @@ page_header('Glemt adgangskode');
   <?= csrf_field() ?>
   <h1>Glemt adgangskode</h1>
   <fieldset>
-    <p class="muted">Skriv din mailadresse, så sender vi et link, hvor du kan vælge en ny adgangskode.</p>
-    <label>Mail<input type="email" name="email" required autocomplete="username" autofocus></label>
+    <p class="muted">Skriv din e-mailadresse, så sender vi et link, hvor du kan vælge en ny adgangskode.</p>
+    <label>E-mail<input type="email" name="email" required autocomplete="username" autofocus></label>
     <div class="actions">
       <button class="btn primary" type="submit">Send link</button>
       <a class="btn" href="login.php">Tilbage</a>
