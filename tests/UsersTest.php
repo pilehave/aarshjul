@@ -24,7 +24,7 @@ test('Mail og person skal være unikke', function () {
         'new' => user_row(['email' => 'anne@example.com']),
     ];
     $errors = Users::validate($rows, 1, [7]);
-    assert_true(in_array('Mailadressen anne@example.com bruges af flere brugere.', $errors, true), 'Mail');
+    assert_true(in_array('E-mailadressen anne@example.com bruges af flere brugere.', $errors, true), 'Mail');
     assert_true(in_array('En person kan kun kobles til én bruger.', $errors, true), 'Person');
 });
 

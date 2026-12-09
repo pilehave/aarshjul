@@ -98,9 +98,9 @@ final class Users
                 $errors[] = 'En bruger skal have et navn på højst 150 tegn.';
             }
             if (!filter_var($r['email'], FILTER_VALIDATE_EMAIL) || strlen($r['email']) > 254) {
-                $errors[] = "$who har ikke en gyldig mailadresse.";
+                $errors[] = "$who har ikke en gyldig e-mailadresse.";
             } elseif (isset($emails[$r['email']])) {
-                $errors[] = "Mailadressen {$r['email']} bruges af flere brugere.";
+                $errors[] = "E-mailadressen {$r['email']} bruges af flere brugere.";
             }
             $emails[$r['email']] = true;
             if (!isset(Auth::ROLES[$r['role']])) {

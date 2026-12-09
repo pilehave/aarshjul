@@ -38,7 +38,7 @@ page_header('Log ind');
   <?php endif; ?>
 
   <fieldset>
-    <label>Mail<input type="email" name="email" required autocomplete="username" autofocus value="<?= h($email) ?>"></label>
+    <label>E-mail<input type="email" name="email" required autocomplete="username" autofocus value="<?= h($email) ?>"></label>
     <label>Adgangskode<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label>
     <div class="actions">
       <button class="btn primary" type="submit">Log ind</button>

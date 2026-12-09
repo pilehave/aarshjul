@@ -40,10 +40,10 @@ page_header('Min konto');
     <legend>Oplysninger</legend>
     <dl class="modal-facts">
       <dt>Navn</dt><dd><?= h($u['name']) ?></dd>
-      <dt>Mail</dt><dd><?= h($u['email']) ?></dd>
+      <dt>E-mail</dt><dd><?= h($u['email']) ?></dd>
       <dt>Rolle</dt><dd><?= h(Auth::ROLES[$u['role']]) ?></dd>
     </dl>
-    <p class="muted">Navn, mail og rolle ændres af en administrator.</p>
+    <p class="muted">Navn, e-mail og rolle ændres af en administrator.</p>
   </fieldset>
   <fieldset>
     <legend>Skift adgangskode</legend>

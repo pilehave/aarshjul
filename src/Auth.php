@@ -72,7 +72,7 @@ final class Auth
         $ok = password_verify($password, $u['password_hash'] ?? self::dummyHash());
         if (!$u || !$ok || !$u['active'] || $u['password_hash'] === null) {
             $pdo->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([$email, $ip]);
-            return ['Forkert mail eller adgangskode.'];
+            return ['Forkert e-mail eller adgangskode.'];
         }
 
         if (password_needs_rehash($u['password_hash'], self::algorithm())) {

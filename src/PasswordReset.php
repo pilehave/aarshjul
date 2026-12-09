@@ -98,7 +98,7 @@ final class PasswordReset
             . "Nogen (forhåbentlig dig) har bedt om en ny adgangskode til Årshjul. Vælg en ny her:\n\n"
             . "$link\n\n"
             . 'Linket virker i ' . self::RESET_MINUTES . " minutter og kan kun bruges én gang.\n"
-            . "Har du ikke bedt om det, kan du se bort fra denne mail. Din adgangskode er ikke ændret.\n";
+            . "Har du ikke bedt om det, kan du se bort fra denne e-mail. Din adgangskode er ikke ændret.\n";
     }
 
     public static function inviteMail(string $name, string $invitedBy, string $link): string
@@ -107,7 +107,7 @@ final class PasswordReset
             . "$invitedBy har givet dig adgang til Årshjul. Vælg din adgangskode her:\n\n"
             . "$link\n\n"
             . 'Linket virker i ' . self::INVITE_DAYS . " dage og kan kun bruges én gang.\n"
-            . 'Bagefter logger du ind på ' . config('app_url') . " med din mailadresse.\n";
+            . 'Bagefter logger du ind på ' . config('app_url') . " med din e-mailadresse.\n";
     }
 
     /** Opretter et nyt link og sletter brugerens tidligere. @return string nøglen (kun i mailen, aldrig i databasen) */
