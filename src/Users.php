@@ -79,6 +79,12 @@ final class Users
             $pdo->rollBack();
             return [null, ['Kunne ikke gemme: ' . $t->getMessage()]];
         }
+        // En deaktiveret bruger skal ikke kunne logges ind af en husket enhed, hvis brugeren aktiveres igen
+        foreach ($rows as $id => $r) {
+            if ($id !== 'new' && !$r['active']) {
+                Remember::forgetUser((int)$id);
+            }
+        }
         return [$newId, []];
     }
 

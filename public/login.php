@@ -16,6 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = (string)($_POST['email'] ?? '');
     $errors = Auth::login($email, (string)($_POST['password'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''));
     if (!$errors) {
+        if (!empty($_POST['remember'])) {
+            Remember::issue((int)Auth::user()['id']);
+        }
         redirect($next);
     }
 }
@@ -40,6 +43,7 @@ page_header('Log ind');
   <fieldset>
     <label>E-mail<input type="email" name="email" required autocomplete="username" autofocus value="<?= h($email) ?>"></label>
     <label>Adgangskode<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label>
+    <label class="check-label"><input type="checkbox" name="remember" value="1" <?= !empty($_POST['remember']) ? 'checked' : '' ?>> Husk mig på denne enhed</label>
     <div class="actions">
       <button class="btn primary" type="submit">Log ind</button>
       <a class="btn" href="forgot.php">Glemt adgangskode?</a>

@@ -28,6 +28,7 @@ require __DIR__ . '/Template.php';
 require __DIR__ . '/Wheel.php';
 require __DIR__ . '/Mailer.php';
 require __DIR__ . '/Auth.php';
+require __DIR__ . '/Remember.php';
 require __DIR__ . '/Users.php';
 require __DIR__ . '/PasswordReset.php';
 require __DIR__ . '/Ical.php';
