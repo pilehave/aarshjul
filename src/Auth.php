@@ -36,6 +36,13 @@ final class Auth
                     unset($_SESSION['user_id'], $_SESSION['auth']);
                 }
             }
+            // "Husk mig": ingen gyldig session, men en cookie fra en tidligere login på denne enhed
+            if (!self::$user && session_status() === PHP_SESSION_ACTIVE && !headers_sent() && isset($_COOKIE[Remember::COOKIE])) {
+                $u = Remember::restore();
+                if ($u) {
+                    self::start($u);
+                }
+            }
         }
         return self::$user;
     }
@@ -82,16 +89,13 @@ final class Auth
         $pdo->prepare('DELETE FROM login_attempts WHERE email = ? OR attempted_at < NOW() - INTERVAL 1 DAY')->execute([$email]);
         $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$u['id']]);
 
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int)$u['id'];
-        $_SESSION['auth'] = self::fingerprint($u);
-        self::$user = $u;
-        self::$loaded = true;
+        self::start($u);
         return [];
     }
 
     public static function logout(): void
     {
+        Remember::forget();
         $_SESSION = [];
         session_regenerate_id(true);
         self::$user = null;
@@ -116,17 +120,22 @@ final class Auth
 
     /**
      * Sætter en ny adgangskode og sletter brugerens engangslinks. Andre sessioner logges ud,
-     * fordi fingeraftrykket ændres. Er det den indloggede bruger selv, forbliver denne session logget ind.
+     * fordi fingeraftrykket ændres, og alle huskede enheder glemmes. Er det den indloggede bruger selv,
+     * forbliver denne session logget ind, og var enheden husket, huskes den igen.
      */
     public static function setPassword(int $userId, string $password): void
     {
         $hash = self::hash($password);
         db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $userId]);
         PasswordReset::forget($userId);
+        Remember::forgetUser($userId);
         if (self::$user && (int)self::$user['id'] === $userId) {
             self::$user['password_hash'] = $hash;
             session_regenerate_id(true);
             $_SESSION['auth'] = self::fingerprint(self::$user);
+            if (Remember::active()) {
+                Remember::issue($userId);
+            }
         }
     }
 
@@ -153,6 +162,16 @@ final class Auth
     private static function algorithm(): string|int|null
     {
         return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+    }
+
+    /** Gør $u til den indloggede bruger i en ny session. */
+    private static function start(array $u): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int)$u['id'];
+        $_SESSION['auth'] = self::fingerprint($u);
+        self::$user = $u;
+        self::$loaded = true;
     }
 
     private static function rank(string $role): int

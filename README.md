@@ -84,6 +84,9 @@ sin adgangskode, kan man få et link på mail fra login-siden (gyldigt i 60 minu
 Linkene kan kun bruges én gang, og et nyt link gør det forrige ugyldigt. Under "Min konto" (klik på dit navn)
 kan man skifte sin adgangskode; man bliver så logget ud alle andre steder.
 
+Sætter man flueben i "Husk mig på denne enhed" på login-siden, forbliver man logget ind på den enhed i 30 dage
+efter sidste besøg. Log ud, en ny adgangskode eller en deaktivering af brugeren glemmer enheden igen.
+
 Det gemmes, hvem der satte et flueben, skrev en note og tilføjede links og filer på en forekomst. Det vises i
 listen, modalen og Excel-eksporten, fx "Opfyldt 3. oktober af Anne Holm". En bidragyder kan kun slette sine
 egne filer på en forekomst.

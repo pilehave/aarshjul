@@ -5,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS aarshjul CHARACTER SET utf8mb4 COLLATE utf8mb4_dan
 USE aarshjul;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS poll_answers, poll_invitees, polls, poll_options, password_resets, login_attempts, users, settings, occurrence_files, occurrence_links, occurrence_notes, event_completions, event_dependencies, event_files, event_links, event_people, people, events, categories;
+DROP TABLE IF EXISTS poll_answers, poll_invitees, polls, poll_options, remember_tokens, password_resets, login_attempts, users, settings, occurrence_files, occurrence_links, occurrence_notes, event_completions, event_dependencies, event_files, event_links, event_people, people, events, categories;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Indstillinger for hele årshjulet som navn/værdi-par (fx start_month = 8 for august).
@@ -126,6 +126,19 @@ CREATE TABLE password_resets (
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at  DATETIME NOT NULL,
     KEY idx_password_resets_user (user_id, created_at),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- "Husk mig på denne enhed": cookien er selector:validator. Kun sha256 af validatoren gemmes.
+CREATE TABLE remember_tokens (
+    selector        CHAR(24) NOT NULL PRIMARY KEY,
+    validator_hash  CHAR(64) NOT NULL,
+    user_id         INT UNSIGNED NOT NULL,
+    user_agent      VARCHAR(255) NOT NULL DEFAULT '',
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at    TIMESTAMP NULL,
+    expires_at      DATETIME NOT NULL,
+    KEY idx_remember_tokens_user (user_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
